@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BP Tracker">
+<meta name="theme-color" content="#1a3a4a">
+<title>BP Tracker</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #0f2333;
+    --surface: #1a3347;
+    --surface2: #1f3d55;
+    --accent: #4fb8c7;
+    --accent2: #7dd4de;
+    --text: #e8f4f8;
+    --text-dim: #8ab0c0;
+    --right: #5bc4a0;
+    --left: #c47bb5;
+    --danger: #e07070;
+    --radius: 16px;
+    --safe-top: env(safe-area-inset-top, 20px);
+    --safe-bottom: env(safe-area-inset-bottom, 20px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    overscroll-behavior: none;
+  }
+
+  #app {
+    max-width: 430px;
+    margin: 0 auto;
+    padding: var(--safe-top) 0 var(--safe-bottom);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  .header {
+    padding: 20px 24px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .header-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+
+  .header-title span {
+    color: var(--accent);
+  }
+
+  /* TAB BAR */
+  .tabs {
+    display: flex;
+    margin: 0 24px 20px;
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab.active {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  /* VIEWS */
+  .view { display: none; padding: 0 24px; flex: 1; }
+  .view.active { display: block; }
+
+  /* ENTRY FORM */
+  .arm-section {
+    margin-bottom: 20px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .arm-header {
+    padding: 14px 18px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .arm-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  .arm-dot.right { background: var(--right); }
+  .arm-dot.left { background: var(--left); }
+
+  .arm-label {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-dim);
+  }
+
+  .readings-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1px;
+    background: var(--bg);
+  }
+
+  .reading-cell {
+    background: var(--surface);
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .reading-num {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-weight: 500;
+    text-align: center;
+  }
+
+  .reading-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .bp-input-wrap {
+    position: relative;
+  }
+
+  .bp-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-bottom: 3px;
+    font-weight: 500;
+  }
+
+  .bp-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid transparent;
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 18px;
+    font-weight: 500;
+    text-align: center;
+    padding: 8px 4px;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+
+  .bp-input:focus {
+    border-color: var(--accent);
+  }
+
+  .bp-input::placeholder {
+    color: var(--surface2);
+    font-size: 14px;
+  }
+
+  /* RESULT PREVIEW */
+  .result-card {
+    background: linear-gradient(135deg, var(--surface) 0%, var(--surface2) 100%);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(79, 184, 199, 0.15);
+  }
+
+  .result-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-dim);
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+
+  .result-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .result-name {
+    font-size: 13px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .result-val {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .result-divider {
+    height: 1px;
+    background: rgba(255,255,255,0.07);
+    margin: 10px 0;
+  }
+
+  .result-final {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .result-final-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .result-final-val {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    color: var(--accent);
+  }
+
+  /* SUBMIT BUTTON */
+  .btn-submit {
+    width: 100%;
+    padding: 17px;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 32px;
+    transition: opacity 0.2s, transform 0.1s;
+    letter-spacing: 0.2px;
+  }
+
+  .btn-submit:active { transform: scale(0.98); opacity: 0.9; }
+  .btn-submit:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* HISTORY */
+  .history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .history-count {
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  .btn-export {
+    padding: 8px 14px;
+    background: transparent;
+    border: 1.5px solid var(--accent);
+    color: var(--accent);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-export:active { background: var(--accent); color: var(--bg); }
+
+  .entry-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    overflow: hidden;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .entry-top {
+    padding: 14px 16px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .entry-date {
+    font-size: 13px;
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+
+  .entry-final {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .entry-sub {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-align: right;
+  }
+
+  .entry-arms {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--bg);
+  }
+
+  .entry-arm {
+    background: var(--surface);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .entry-arm-val {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .entry-arm-label {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .entry-bottom {
+    padding: 8px 16px;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .btn-delete {
+    background: none;
+    border: none;
+    color: var(--danger);
+    font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    padding: 4px 0;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+  }
+
+  .btn-delete:active { opacity: 1; }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 0;
+    color: var(--text-dim);
+  }
+
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-text { font-size: 15px; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: calc(30px + var(--safe-bottom));
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--right);
+    color: var(--bg);
+    padding: 12px 24px;
+    border-radius: 50px;
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 100;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* INSTALL BANNER */
+  .install-banner {
+    margin: 0 24px 16px;
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid rgba(79,184,199,0.2);
+    gap: 10px;
+  }
+
+  .install-text {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.4;
+  }
+
+  .install-text strong {
+    color: var(--text);
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  .btn-dismiss {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="header-title">BP <span>Tracker</span></div>
+  </div>
+
+  <div id="installBanner" class="install-banner" style="display:none;">
+    <div class="install-text">
+      <strong>Add to Home Screen</strong>
+      Tap the Share button, then "Add to Home Screen"
+    </div>
+    <button class="btn-dismiss" onclick="dismissInstall()">x</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showView('entry')">New Reading</button>
+    <button class="tab" onclick="showView('history')">History</button>
+  </div>
+
+  <!-- ENTRY VIEW -->
+  <div id="viewEntry" class="view active">
+    <div class="arm-section">
+      <div class="arm-header">
+        <div class="arm-dot right"></div>
+        <div class="arm-label">Right Arm</div>
+      </div>
+      <div class="readings-grid" id="rightReadings"></div>
+    </div>
+
+    <div class="arm-section">
+      <div class="arm-header">
+        <div class="arm-dot left"></div>
+        <div class="arm-label">Left Arm</div>
+      </div>
+      <div class="readings-grid" id="leftReadings"></div>
+    </div>
+
+    <div class="result-card" id="resultCard" style="display:none;">
+      <div class="result-label">Live Result</div>
+      <div class="result-row">
+        <div class="result-name">
+          <span style="width:8px;height:8px;border-radius:50%;background:var(--right);display:inline-block;"></span>
+          Right avg
+        </div>
+        <div class="result-val" id="rightAvgDisplay">--</div>
+      </div>
+      <div class="result-row">
+        <div class="result-name">
+          <span style="width:8px;height:8px;border-radius:50%;background:var(--left);display:inline-block;"></span>
+          Left avg
+        </div>
+        <div class="result-val" id="leftAvgDisplay">--</div>
+      </div>
+      <div class="result-divider"></div>
+      <div class="result-final">
+        <div class="result-final-label">Final Average</div>
+        <div class="result-final-val" id="finalDisplay">--</div>
+      </div>
+    </div>
+
+    <button class="btn-submit" id="submitBtn" onclick="saveEntry()" disabled>Save Reading</button>
+  </div>
+
+  <!-- HISTORY VIEW -->
+  <div id="viewHistory" class="view">
+    <div class="history-header">
+      <div class="history-count" id="historyCount">0 readings</div>
+      <button class="btn-export" onclick="exportCSV()">Export CSV</button>
+    </div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---- DATA ----
+const STORE_KEY = 'bp_entries_v1';
+
+function getEntries() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+  catch(e) { return []; }
+}
+
+function saveEntries(entries) {
+  localStorage.setItem(STORE_KEY, JSON.stringify(entries));
+}
+
+// ---- UI STATE ----
+let currentTab = 'entry';
+
+function showView(name) {
+  currentTab = name;
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view' + name.charAt(0).toUpperCase() + name.slice(1)).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t => {
+    if (t.textContent.toLowerCase().includes(name === 'entry' ? 'new' : 'hist')) t.classList.add('active');
+  });
+  if (name === 'history') renderHistory();
+}
+
+// ---- BUILD INPUTS ----
+function buildReadingCells(containerId, arm) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  for (let i = 1; i <= 3; i++) {
+    container.innerHTML += `
+      <div class="reading-cell">
+        <div class="reading-num">#${i}</div>
+        <div class="reading-inputs">
+          <div>
+            <div class="bp-label">SYS</div>
+            <input class="bp-input" type="number" inputmode="numeric" pattern="[0-9]*"
+              id="${arm}_sys_${i}" placeholder="120"
+              min="60" max="250" oninput="onInput()">
+          </div>
+          <div>
+            <div class="bp-label">DIA</div>
+            <input class="bp-input" type="number" inputmode="numeric" pattern="[0-9]*"
+              id="${arm}_dia_${i}" placeholder="80"
+              min="40" max="150" oninput="onInput()">
+          </div>
+        </div>
+      </div>`;
+  }
+}
+
+buildReadingCells('rightReadings', 'R');
+buildReadingCells('leftReadings', 'L');
+
+// ---- MATH ----
+function getVal(id) {
+  const v = parseFloat(document.getElementById(id).value);
+  return isNaN(v) ? null : v;
+}
+
+function armAvg(arm) {
+  const sys = [1,2,3].map(i => getVal(`${arm}_sys_${i}`));
+  const dia = [1,2,3].map(i => getVal(`${arm}_dia_${i}`));
+  if (sys.some(v => v === null) || dia.some(v => v === null)) return null;
+  return {
+    sys: sys.reduce((a,b) => a+b, 0) / 3,
+    dia: dia.reduce((a,b) => a+b, 0) / 3
+  };
+}
+
+function fmt(sys, dia) {
+  return `${Math.round(sys)} / ${Math.round(dia)}`;
+}
+
+function onInput() {
+  const right = armAvg('R');
+  const left = armAvg('L');
+
+  let allFilled = right !== null && left !== null;
+
+  if (right || left) {
+    document.getElementById('resultCard').style.display = 'block';
+  }
+
+  if (right) {
+    document.getElementById('rightAvgDisplay').textContent = fmt(right.sys, right.dia);
+  }
+
+  if (left) {
+    document.getElementById('leftAvgDisplay').textContent = fmt(left.sys, left.dia);
+  }
+
+  if (right && left) {
+    const finalSys = (right.sys + left.sys) / 2;
+    const finalDia = (right.dia + left.dia) / 2;
+    document.getElementById('finalDisplay').textContent = fmt(finalSys, finalDia);
+  }
+
+  document.getElementById('submitBtn').disabled = !allFilled;
+}
+
+// ---- SAVE ----
+function saveEntry() {
+  const right = armAvg('R');
+  const left = armAvg('L');
+  if (!right || !left) return;
+
+  const finalSys = (right.sys + left.sys) / 2;
+  const finalDia = (right.dia + left.dia) / 2;
+
+  const entry = {
+    id: Date.now(),
+    ts: new Date().toISOString(),
+    right: {
+      sys: [1,2,3].map(i => getVal(`R_sys_${i}`)),
+      dia: [1,2,3].map(i => getVal(`R_dia_${i}`)),
+      avgSys: right.sys,
+      avgDia: right.dia
+    },
+    left: {
+      sys: [1,2,3].map(i => getVal(`L_sys_${i}`)),
+      dia: [1,2,3].map(i => getVal(`L_dia_${i}`)),
+      avgSys: left.sys,
+      avgDia: left.dia
+    },
+    finalSys,
+    finalDia
+  };
+
+  const entries = getEntries();
+  entries.unshift(entry);
+  saveEntries(entries);
+
+  // Reset
+  document.querySelectorAll('.bp-input').forEach(el => el.value = '');
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('submitBtn').disabled = true;
+  document.getElementById('rightAvgDisplay').textContent = '--';
+  document.getElementById('leftAvgDisplay').textContent = '--';
+  document.getElementById('finalDisplay').textContent = '--';
+
+  showToast('Reading saved');
+}
+
+// ---- HISTORY ----
+function renderHistory() {
+  const entries = getEntries();
+  const list = document.getElementById('historyList');
+  const count = document.getElementById('historyCount');
+
+  count.textContent = `${entries.length} reading${entries.length !== 1 ? 's' : ''}`;
+
+  if (entries.length === 0) {
+    list.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">💓</div>
+      <div class="empty-text">No readings yet</div>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = entries.map(e => {
+    const d = new Date(e.ts);
+    const dateStr = d.toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' });
+    const timeStr = d.toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit' });
+    return `
+      <div class="entry-card">
+        <div class="entry-top">
+          <div>
+            <div class="entry-date">${dateStr}</div>
+            <div class="entry-date" style="font-size:12px;margin-top:2px;">${timeStr}</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="entry-final">${fmt(e.finalSys, e.finalDia)}</div>
+            <div class="entry-sub">final avg</div>
+          </div>
+        </div>
+        <div class="entry-arms">
+          <div class="entry-arm">
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--right);display:inline-block;flex-shrink:0;"></span>
+            <div>
+              <div class="entry-arm-label">Right</div>
+              <div class="entry-arm-val">${fmt(e.right.avgSys, e.right.avgDia)}</div>
+            </div>
+          </div>
+          <div class="entry-arm">
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--left);display:inline-block;flex-shrink:0;"></span>
+            <div>
+              <div class="entry-arm-label">Left</div>
+              <div class="entry-arm-val">${fmt(e.left.avgSys, e.left.avgDia)}</div>
+            </div>
+          </div>
+        </div>
+        <div class="entry-bottom">
+          <button class="btn-delete" onclick="deleteEntry(${e.id})">Delete</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function deleteEntry(id) {
+  const entries = getEntries().filter(e => e.id !== id);
+  saveEntries(entries);
+  renderHistory();
+}
+
+// ---- EXPORT ----
+function exportCSV() {
+  const entries = getEntries();
+  if (entries.length === 0) { showToast('No data to export'); return; }
+
+  const headers = [
+    'Date','Time',
+    'R1_Sys','R1_Dia','R2_Sys','R2_Dia','R3_Sys','R3_Dia','Right_Avg',
+    'L1_Sys','L1_Dia','L2_Sys','L2_Dia','L3_Sys','L3_Dia','Left_Avg',
+    'Final_Sys','Final_Dia'
+  ];
+
+  const rows = entries.map(e => {
+    const d = new Date(e.ts);
+    return [
+      d.toLocaleDateString('en-CA'),
+      d.toLocaleTimeString('en-CA'),
+      e.right.sys[0], e.right.dia[0],
+      e.right.sys[1], e.right.dia[1],
+      e.right.sys[2], e.right.dia[2],
+      `${Math.round(e.right.avgSys)}/${Math.round(e.right.avgDia)}`,
+      e.left.sys[0], e.left.dia[0],
+      e.left.sys[1], e.left.dia[1],
+      e.left.sys[2], e.left.dia[2],
+      `${Math.round(e.left.avgSys)}/${Math.round(e.left.avgDia)}`,
+      Math.round(e.finalSys), Math.round(e.finalDia)
+    ].join(',');
+  });
+
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `bp_readings_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV exported');
+}
+
+// ---- TOAST ----
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ---- PWA INSTALL HINT ----
+function dismissInstall() {
+  document.getElementById('installBanner').style.display = 'none';
+  localStorage.setItem('bp_install_dismissed', '1');
+}
+
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+const dismissed = localStorage.getItem('bp_install_dismissed');
+if (!isStandalone && !dismissed) {
+  document.getElementById('installBanner').style.display = 'flex';
+}
+
+// ---- SERVICE WORKER ----
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'bp-v1';
+    self.addEventListener('install', e => {
+      e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/'])));
+      self.skipWaiting();
+    });
+    self.addEventListener('activate', e => {
+      e.waitUntil(caches.keys().then(keys =>
+        Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+      ));
+      self.clients.claim();
+    });
+    self.addEventListener('fetch', e => {
+      e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+    });
+  `;
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(() => {});
+}
+
+// ---- MANIFEST ----
+const manifest = {
+  name: "BP Tracker",
+  short_name: "BP Tracker",
+  description: "Blood pressure tracker for Aisling",
+  start_url: "/",
+  display: "standalone",
+  background_color: "#0f2333",
+  theme_color: "#1a3a4a",
+  orientation: "portrait",
+  icons: [
+    { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%231a3347'/%3E%3Ctext y='130' x='50%25' text-anchor='middle' font-size='110' font-family='serif'%3E%F0%9F%92%93%3C/text%3E%3C/svg%3E", sizes: "192x192", type: "image/svg+xml" },
+    { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='100' fill='%231a3347'/%3E%3Ctext y='360' x='50%25' text-anchor='middle' font-size='300' font-family='serif'%3E%F0%9F%92%93%3C/text%3E%3C/svg%3E", sizes: "512x512", type: "image/svg+xml" }
+  ]
+};
+const mBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+const mUrl = URL.createObjectURL(mBlob);
+const link = document.createElement('link');
+link.rel = 'manifest';
+link.href = mUrl;
+document.head.appendChild(link);
+
+const appleLink = document.createElement('link');
+appleLink.rel = 'apple-touch-icon';
+appleLink.href = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231a3347'/%3E%3Ctext y='125' x='50%25' text-anchor='middle' font-size='100' font-family='serif'%3E%F0%9F%92%93%3C/text%3E%3C/svg%3E";
+document.head.appendChild(appleLink);
+</script>
+</body>
+</html>
